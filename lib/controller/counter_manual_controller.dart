@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-
-import '../utils/counter_feedback.dart';
+import 'counter_feedback.dart';
 
 /// Versi MANUAL: dipakai bersama widget GetBuilder.
 ///

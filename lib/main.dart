@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import 'controller/counter_controller.dart';
+import 'controller/counter_manual_controller.dart';
 import 'counter_buttons.dart';
 import 'counter_display.dart';
 
@@ -12,7 +15,8 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // GetMaterialApp agar snackbar dan dialog bisa tanpa context
+    return GetMaterialApp(
       title: 'Aplikasi Counter',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -24,9 +28,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Halaman awal. Dipakai untuk membuktikan lifecycle:
-/// menekan "Buka Counter" -> initState() CounterPage berjalan,
-/// menekan tombol back -> dispose() CounterPage berjalan.
+/// Halaman awal untuk memilih versi
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -35,80 +37,75 @@ class HomePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Praktikum Counter')),
       body: Center(
-        child: ElevatedButton.icon(
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('Buka Counter'),
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CounterPage()),
-            );
-          },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: () => Get.to(() => const CounterObxPage()),
+              child: const Text('Versi Obx (Reactive)'),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => Get.to(() => const CounterBuilderPage()),
+              child: const Text('Versi GetBuilder (Manual)'),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class CounterPage extends StatefulWidget {
-  const CounterPage({super.key});
-
-  @override
-  State<CounterPage> createState() => _CounterPageState();
-}
-
-class _CounterPageState extends State<CounterPage> {
-  int _counter = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    debugPrint('Counter dimulai');
-  }
-
-  @override
-  void dispose() {
-    debugPrint('Counter ditutup');
-    super.dispose();
-  }
-
-  void _add() {
-    setState(() {
-      _counter++;
-    });
-  }
-
-  void _subtract() {
-    // Angka tidak boleh minus
-    if (_counter > 0) {
-      setState(() {
-        _counter--;
-      });
-    }
-  }
-
-  void _reset() {
-    setState(() {
-      _counter = 0;
-    });
-  }
+/// Versi 1: Obx, UI update otomatis
+class CounterObxPage extends StatelessWidget {
+  const CounterObxPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.put(CounterController());
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Counter')),
+      appBar: AppBar(title: const Text('Counter - Obx')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Passing data: parent -> child lewat constructor
-            CounterDisplay(value: _counter),
+            Obx(() => CounterDisplay(value: controller.count.value)),
             const SizedBox(height: 32),
-            // Callback: child memanggil fungsi milik parent
             CounterButtons(
-              onAdd: _add,
-              onSubtract: _subtract,
-              onReset: _reset,
+              onAdd: controller.increment,
+              onSubtract: controller.decrement,
+              onReset: controller.reset,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Versi 2: GetBuilder, UI update hanya saat update() dipanggil
+class CounterBuilderPage extends StatelessWidget {
+  const CounterBuilderPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = Get.put(CounterBuilderController());
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Counter - GetBuilder')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            GetBuilder<CounterBuilderController>(
+              builder: (c) => CounterDisplay(value: c.count),
+            ),
+            const SizedBox(height: 32),
+            CounterButtons(
+              onAdd: controller.increment,
+              onSubtract: controller.decrement,
+              onReset: controller.reset,
             ),
           ],
         ),
